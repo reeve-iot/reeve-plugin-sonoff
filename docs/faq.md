@@ -19,8 +19,8 @@ Fix: [read the key](operations/README.md#device-keys) again and enter it.
 
 ### The firmware reports its state only over multicast
 
-Cause: the plugin reaches the device at its address, but the firmware never answers with its state, and its announcements
-do not reach Reeve.
+Cause: the plugin reaches the device at its address, but the firmware never answers with its state, and its
+announcements do not reach Reeve.
 
 Fix: update the firmware in the eWeLink app, let multicast reach Reeve, or use
 [DIY mode](operations/README.md#diy-mode).
@@ -58,3 +58,10 @@ In LAN mode, yes. In DIY mode it leaves the app.
 ### Does the plugin need the internet?
 
 No. It talks only to the devices.
+
+### Can the plugin fetch the device keys from my eWeLink account?
+
+No. The eWeLink cloud accepts a sign-in only from an application registered on its developer platform, with an
+application id and a secret. This plugin is open source and could not keep such a secret, and registering an
+application of your own is more work than reading each key once. Read the key from the device, take it from a tool
+that already has it, or use DIY mode, which needs no key. See [device keys](operations/README.md#device-keys).
