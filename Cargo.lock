@@ -356,8 +356,8 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "reeve-plugin"
-version = "1.14.0"
-source = "git+https://github.com/reeve-iot/reeve-sdk?branch=feat%2Fnative-plugins#8fa9d8f2fb2acc04ba1784b502818e4cc886a95e"
+version = "1.13.0"
+source = "git+https://github.com/reeve-iot/reeve-sdk?branch=feat%2Fnative-plugins#4e5a9f48784f112a5dce9736dfeb184c2941fb19"
 dependencies = [
  "base64 0.22.1",
  "cc",

@@ -33,8 +33,8 @@ fn main() -> ExitCode {
 }
 
 fn sonoff() -> PluginType<Sonoff> {
-    plugin("sonoff")
-        .health_get(|sonoff: &Sonoff, _| Ok(sonoff.health()))
+    plugin::<Sonoff>("sonoff")
+        .health_get(|sonoff, _| Ok(sonoff.health()))
         .input_command(|sonoff, caller, request| sonoff.command(caller, &request))
         .input_resync(|sonoff, _| sonoff.resync())
 }
