@@ -5,21 +5,21 @@
 - A Reeve host with Reeve SDK 1.14.0 support, on x86-64 or arm64. Reeve refuses to install a release whose
   `minSdkVersion` is above its own SDK version.
 - Access to `ghcr.io`, from which the backend pulls the plugin.
-- The devices reachable from the process that runs the plugin, on TCP port 8081. To find them by itself, the plugin also
-  needs their multicast; see [When announcements do not reach Reeve](#when-announcements-do-not-reach-reeve).
+- The devices reachable from the process that runs the plugin, on TCP port 8081. To find them by itself, the plugin
+  also needs their multicast; see [When announcements do not reach Reeve](#when-announcements-do-not-reach-reeve).
 
 ## Installation
 
-Install **Sonoff** from the plugin marketplace in Reeve, then add an instance under Integrations. One instance serves all
-devices.
+Install **Sonoff** from the plugin marketplace in Reeve, then add an instance under Integrations. One instance serves
+all devices.
 
-Each release publishes the plugin as the OCI artifact `ghcr.io/reeve-iot/reeve-plugin-sonoff:<version>`, signed with the
-Reeve publisher key (signer label `reeve`), which Reeve trusts out of the box. It holds the program for `linux-x64` and
-`linux-arm64`, each with its third-party notices.
+Each release publishes the plugin as the OCI artifact `ghcr.io/reeve-iot/reeve-plugin-sonoff:<version>`, signed with
+the Reeve publisher key (signer label `reeve`), which Reeve trusts out of the box. It holds the program for
+`linux-x64` and `linux-arm64`, each with its third-party notices.
 
-The plugin asks for no permissions. It opens its own connections to the devices, unencrypted HTTP on their port 8081, and
-listens for their multicast announcements. Neither is subject to the host's outbound HTTP host list. It never connects to
-the internet.
+The plugin asks for no permissions. It opens its own connections to the devices, unencrypted HTTP on their port 8081,
+and listens for their multicast announcements. Neither is subject to the host's outbound HTTP host list. It never
+connects to the internet.
 
 ## Device keys
 
@@ -27,16 +27,16 @@ The eWeLink app does not show the key of a device. Ways to get it:
 
 - The device itself. Put it into the pairing mode in which it opens a Wi-Fi network of its own, on most models by
   holding the button for 5 seconds twice. Join that network, `ITEAD-…` with the password `12345678`, and open
-  `http://10.10.7.1/device`. The answer has the id as `deviceid` and the key as `apikey`. Then pair the device with the
-  eWeLink app again.
+  `http://10.10.7.1/device`. The answer has the id as `deviceid` and the key as `apikey`. Then pair the device with
+  the eWeLink app again.
 - A tool you already use. Software that signs in to your eWeLink account, such as the SonoffLAN integration for Home
   Assistant, stores the key of each device as `devicekey`.
 
 ## DIY mode
 
-DIY mode is available on the models in the first row of the [device table](../../README.md#supported-devices) and some later ones. Pair the device as described
-above, open `http://10.10.7.1/` and enter your Wi-Fi network. Anyone on your network can then switch the device, so use
-it only on a network you trust.
+DIY mode is available on the models in the first row of the [device table](../../README.md#supported-devices) and some
+later ones. Pair the device as described above, open `http://10.10.7.1/` and enter your Wi-Fi network. Anyone on your
+network can then switch the device, so use it only on a network you trust.
 
 ## Configuration
 
@@ -53,8 +53,8 @@ it only on a network you trust.
 
 - `id`: the ten characters eWeLink calls the device id.
 - `name`: the first name of the device in Reeve. Without one it is `Sonoff <id>`. A name cannot contain a comma.
-- `address`: an IPv4 address or a host name, with `:port` when the device does not use 8081. With an address, the plugin
-  always uses it and ignores the one the device announces.
+- `address`: an IPv4 address or a host name, with `:port` when the device does not use 8081. With an address, the
+  plugin always uses it and ignores the one the device announces.
 - `channels`: how many relays the device has, 1 to 4. Set it for a device with several relays that is reached by its
   address only, or for a two-gang or three-gang switch that shows four channels.
 
@@ -65,8 +65,8 @@ NotConfigured with a message that names the field and the line; a message never 
 
 The devices announce themselves and every change of their state by multicast (mDNS, `_ewelink._tcp`). The process that
 runs the plugin must be on the devices' network to hear that: on the host network in a container, and not behind a
-router, a VLAN or the pod network of Kubernetes. When it cannot, enter the `address` of every device and give the devices
-fixed addresses in your router. What is lost then:
+router, a VLAN or the pod network of Kubernetes. When it cannot, enter the `address` of every device and give the
+devices fixed addresses in your router. What is lost then:
 
 - New devices are not found, and a device that gets another address is offline until you change it.
 - The plugin asks each device every 10 seconds, so a change made at the button shows up to 10 seconds late.
@@ -85,8 +85,8 @@ The device's `sourceId` is its eWeLink id. A field is declared once the device h
 | Light | on and off, `brightness` (1–100 %) | both |
 | Sensor, `<id>:sensor` | `temperature` (°C), `humidity` (%) | |
 
-- `energy` is the consumption of the current month as the device counts it, or of the current day when it has no monthly
-  value, so it starts again at zero. For a DUALR3, `power` and `current` are the sum of both channels.
+- `energy` is the consumption of the current month as the device counts it, or of the current day when it has no
+  monthly value, so it starts again at zero. For a DUALR3, `power` and `current` are the sum of both channels.
 - A thermostat switch that is switched from Reeve leaves its automatic mode; turn that on again in the eWeLink app.
 - A device that does not answer three times in a row is offline.
 
@@ -102,11 +102,11 @@ What each message means is in the [FAQ](../faq.md).
 
 ## Replicas
 
-Every replica of the backend that runs the instance listens to the devices, polls them and can send a command. The plugin
-keeps no connection, so no replica has to take over from another.
+Every replica of the backend that runs the instance listens to the devices, polls them and can send a command. The
+plugin keeps no connection, so no replica has to take over from another.
 
 ## Upgrades
 
-Install the newer version from the marketplace. The plugin stores nothing of its own: the configuration is in Reeve, and
-the devices report their state again after the start. A release that needs a newer host says so in the
+Install the newer version from the marketplace. The plugin stores nothing of its own: the configuration is in Reeve,
+and the devices report their state again after the start. A release that needs a newer host says so in the
 [changelog](../../CHANGELOG.md); update Reeve first.

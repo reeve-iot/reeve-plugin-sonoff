@@ -1,7 +1,7 @@
 # Reeve Sonoff
 
-A [Reeve](https://github.com/reeve-iot/reeve) plugin for Sonoff and other eWeLink switches, plugs and dimmers. It controls
-them directly over your home network, without the eWeLink cloud.
+A [Reeve](https://github.com/reeve-iot/reeve) plugin for Sonoff and other eWeLink switches, plugs and dimmers. It
+controls them directly over your home network, without the eWeLink cloud.
 
 Documentation and the product overview: [reeve-iot.dev](https://reeve-iot.dev).
 
@@ -38,22 +38,22 @@ that the S61 and the BASIC-1GSP do not answer commands over the local network.
 ## Requirements
 
 - A Reeve host with Reeve SDK 1.14.0 support, on x86-64 or arm64.
-- The devices and Reeve on the same network. When multicast does not reach Reeve, as behind a VLAN or in Kubernetes, the
-  plugin needs the address of each device and finds no new ones; see
-  [what is lost](docs/operations/README.md#when-announcements-do-not-reach-reeve).
+- The devices and Reeve on the same network. When multicast does not reach Reeve, as behind a VLAN or in Kubernetes,
+  the plugin needs the address of each device and finds no new ones; see [what is
+  lost](docs/operations/README.md#when-announcements-do-not-reach-reeve).
 - For LAN mode, up-to-date firmware, and *LAN control* turned on in the device's settings in the eWeLink app where the
   app has that switch.
 
 ## Installation
 
-Install **Sonoff** from the plugin marketplace in Reeve, then add an instance under Integrations. One instance serves all
-devices. To add the repository by hand, use the OCI reference `ghcr.io/reeve-iot/reeve-plugin-sonoff`.
+Install **Sonoff** from the plugin marketplace in Reeve, then add an instance under Integrations. One instance serves
+all devices. To add the repository by hand, use the OCI reference `ghcr.io/reeve-iot/reeve-plugin-sonoff`.
 
 Devices in DIY mode need no configuration: they appear within a minute.
 
 A device in LAN mode needs its key. Add the instance without any configuration first. Its health then lists the ids of
-the encrypted devices it hears, and each of them needs a line in the field **Device keys**. How to get a key is described
-under [device keys](docs/operations/README.md#device-keys).
+the encrypted devices it hears, and each of them needs a line in the field **Device keys**. How to get a key is
+described under [device keys](docs/operations/README.md#device-keys).
 
 ## Trying it without a device
 
