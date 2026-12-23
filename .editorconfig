@@ -1,9 +1,15 @@
 root = true
 
-[tests/**.cs]
-dotnet_diagnostic.CA1861.severity = none
-dotnet_diagnostic.CA1859.severity = none
-dotnet_diagnostic.CA2027.severity = none
-dotnet_diagnostic.xUnit1042.severity = none
-dotnet_diagnostic.xUnit1044.severity = none
-dotnet_diagnostic.xUnit1045.severity = none
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{rs,toml}]
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml}]
+indent_style = space
+indent_size = 2

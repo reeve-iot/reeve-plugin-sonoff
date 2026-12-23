@@ -1,0 +1,49 @@
+{
+  "pluginTypeId": "sonoff",
+  "displayName": "Sonoff",
+  "description": "Control Sonoff and other eWeLink switches, plugs and dimmers directly over your home network, without the cloud.",
+  "version": "REPLACED_BY_CI",
+  "executable": "sonoff",
+  "capabilities": [ "input" ],
+  "minSdkVersion": "1.14.0",
+  "permissions": [],
+  "declared": {
+    "schemaVersion": 1,
+    "factory": {
+      "displayName": "Sonoff",
+      "description": "Controls Sonoff and other eWeLink switches, plugs and dimmers over the local network, in LAN mode with a device key or in DIY mode without one.",
+      "category": "Input",
+      "configurationSchema": [
+        {
+          "name": "devices",
+          "label": "Devices",
+          "type": "LargeText",
+          "required": false,
+          "sensitive": false,
+          "defaultValue": null,
+          "description": "One device per line: id, name, address, channels. Only the id is required, and the parts are separated by commas. Set the address when announcements of the devices do not reach Reeve. Example: 1000abcdef, Kitchen light, 192.0.2.20",
+          "options": null
+        },
+        {
+          "name": "deviceKeys",
+          "label": "Device keys",
+          "type": "LargeText",
+          "required": false,
+          "sensitive": true,
+          "defaultValue": null,
+          "description": "One key per line: id, key. A device in DIY mode has no key.",
+          "options": null
+        }
+      ],
+      "discoveryMatchers": [],
+      "requestedPermissions": [],
+      "requestedDeviceTypes": [],
+      "requestedHosts": [],
+      "supportsConfigFlow": false
+    },
+    "parts": {
+      "blocks": [],
+      "alertSubscribers": []
+    }
+  }
+}

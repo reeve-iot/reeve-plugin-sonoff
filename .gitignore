@@ -1,1 +1,10 @@
 target/
+build/
+pack-out/
+
+.vs/
+.idea/
+*.swp
+.DS_Store
+
+.claude/

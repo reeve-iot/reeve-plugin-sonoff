@@ -1,0 +1,20 @@
+[package]
+name = "sonoff-simulator"
+description = "Plays Sonoff devices on the local network"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+aes.workspace = true
+base64.workspace = true
+cbc.workspace = true
+getrandom.workspace = true
+if-addrs.workspace = true
+md-5.workspace = true
+serde_json.workspace = true
+socket2.workspace = true
+
+[lints]
+workspace = true
