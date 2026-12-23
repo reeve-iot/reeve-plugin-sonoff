@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- A Reeve host with Reeve SDK 1.14.0 support, on x86-64 or arm64. Reeve refuses to install a release whose
+- A Reeve host with Reeve SDK 1.14.1 support, on x86-64 or arm64. Reeve refuses to install a release whose
   `minSdkVersion` is above its own SDK version.
 - Access to `ghcr.io`, from which the backend pulls the plugin.
 - The devices reachable from the process that runs the plugin, on TCP port 8081. To find them by itself, the plugin

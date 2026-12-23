@@ -356,9 +356,9 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "reeve-plugin"
-version = "1.14.0-rc.1"
+version = "1.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41a66dac18911e987bd0e05cfb27e9d35376c4fe6b6867dce82499410bf5e38c"
+checksum = "cd6f1d282ebfbe392b607d94ff8afb9004f8ca0e58d5ee15929ebfbd3ceed181"
 dependencies = [
  "base64 0.22.1",
  "cc",

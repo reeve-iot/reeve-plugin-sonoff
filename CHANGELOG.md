@@ -9,4 +9,4 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic
 
 - The plugin for Sonoff and other eWeLink switches, plugs and dimmers. It talks to them over the local network, in LAN
   mode with the device key or in DIY mode without one, and never uses the eWeLink cloud. It runs on x86-64 and arm64
-  and needs a Reeve host with SDK 1.14.0 support.
+  and needs a Reeve host with SDK 1.14.1 support.

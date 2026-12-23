@@ -37,7 +37,7 @@ that the S61 and the BASIC-1GSP do not answer commands over the local network.
 
 ## Requirements
 
-- A Reeve host with Reeve SDK 1.14.0 support, on x86-64 or arm64.
+- A Reeve host with Reeve SDK 1.14.1 support, on x86-64 or arm64.
 - The devices and Reeve on the same network. When multicast does not reach Reeve, as behind a VLAN or in Kubernetes,
   the plugin needs the address of each device and finds no new ones; see [what is
   lost](docs/operations/README.md#when-announcements-do-not-reach-reeve).

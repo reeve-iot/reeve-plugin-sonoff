@@ -18,7 +18,7 @@ device for the tests. See [Architecture](docs/architecture/README.md#structure).
 `reeve-plugindev`, the tool of the Reeve SDK, packs the plugin. It is a .NET tool and needs the .NET 11 SDK:
 
 ```bash
-dotnet tool install --global Reeve.PluginDev --version 1.14.0
+dotnet tool install --global Reeve.PluginDev --version 1.14.1
 ```
 
 ```bash
