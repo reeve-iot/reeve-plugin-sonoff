@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use reeve_plugin::records::{DeviceAvailabilityRequest, DeviceDiscoveredRequest, HealthReport, PluginHealthStatus};
 use reeve_plugin::{Host, Result};
-use sonoff_lan::{Error, Event, Reading};
+use sonoff_lan::{Error, Event, MOST_FOUND_DEVICES, Reading};
 
 use crate::devices::{self, Abilities};
 use crate::lock;
@@ -13,6 +14,7 @@ pub struct Reporter {
     names: BTreeMap<String, String>,
     devices: Mutex<BTreeMap<String, Device>>,
     without_key: Mutex<Vec<String>>,
+    crowded: AtomicBool,
 }
 
 #[derive(Default)]
@@ -25,7 +27,7 @@ struct Device {
 
 impl Reporter {
     pub fn new(host: Host, names: BTreeMap<String, String>) -> Reporter {
-        Reporter { host, names, devices: Mutex::default(), without_key: Mutex::default() }
+        Reporter { host, names, devices: Mutex::default(), without_key: Mutex::default(), crowded: AtomicBool::new(false) }
     }
 
     pub fn take(&self, event: Event) {
@@ -51,6 +53,10 @@ impl Reporter {
                     lock(&self.without_key).push(id);
                 }
             }
+            Event::Crowded => {
+                self.host.warning(crowd());
+                self.crowded.store(true, Ordering::Relaxed);
+            }
         }
     }
 
@@ -73,6 +79,7 @@ impl Reporter {
                 .map(|id| format!("{}: no state has arrived yet; if it stays silent, set its address.", self.label(id))),
         );
         troubles.extend(deaf.map(|reason| format!("Announcements of the devices cannot be received: {reason}.")));
+        troubles.extend(self.crowded.load(Ordering::Relaxed).then(crowd));
         if !troubles.is_empty() {
             return HealthReport::new(PluginHealthStatus::Degraded).with_message(troubles.join(" "));
         }
@@ -134,4 +141,11 @@ impl Reporter {
     fn label(&self, id: &str) -> String {
         self.names.get(id).map_or_else(|| id.to_owned(), |name| format!("{name} ({id})"))
     }
+}
+
+fn crowd() -> String {
+    format!(
+        "More than {MOST_FOUND_DEVICES} devices that are not configured announce themselves, and the others are left out. \
+        Enter your own devices in the configuration and restart the instance."
+    )
 }

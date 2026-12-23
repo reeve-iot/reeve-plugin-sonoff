@@ -43,6 +43,8 @@ fn answer(mut connection: TcpStream, shared: &Shared) -> std::io::Result<()> {
         Some(command) => shared.device.lock().unwrap().handle(command, &String::from_utf8_lossy(&body)),
         None => Outcome::NotFound,
     };
+    shared.handled.notify_all();
+    shared.wait_for_the_release();
     match outcome {
         Outcome::Json(answer) => {
             let answer = answer.to_string();
@@ -60,6 +62,5 @@ fn answer(mut connection: TcpStream, shared: &Shared) -> std::io::Result<()> {
     if shared.sequence() != before {
         shared.announce();
     }
-    shared.handled.notify_all();
     Ok(())
 }

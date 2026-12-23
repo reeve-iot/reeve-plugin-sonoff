@@ -18,6 +18,9 @@ const SUPPORTED: [&str; 10] = [
 ];
 const FOUR_RELAYS: &str = "strip";
 const MOTOR_MODE: u64 = 2;
+const MOST_FIELDS: usize = 100;
+const MOST_OUTLETS: usize = 16;
+pub(crate) const GET_STATE: &str = "getState";
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Reading {
@@ -72,11 +75,14 @@ impl State {
             self.device_type = device_type.into();
         }
         for (name, value) in update {
+            let has_room = self.fields.len() < MOST_FIELDS;
             match self.fields.get_mut(&name) {
                 Some(Value::Array(known)) if name == "switches" => merge_outlets(known, value),
-                _ => {
+                Some(known) => *known = value,
+                None if has_room => {
                     self.fields.insert(name, value);
                 }
+                None => {}
             }
         }
         if self.fields.get("workMode").and_then(Value::as_u64) == Some(MOTOR_MODE) {
@@ -104,7 +110,7 @@ impl State {
         match self.fields.get("sledOnline") {
             _ if self.has_two_relays() => request("statistics", json!({})),
             Some(light) if measures => request("sledOnline", json!({"sledOnline": light})),
-            _ => request("getState", json!({})),
+            _ => request(GET_STATE, json!({})),
         }
     }
 
@@ -185,9 +191,11 @@ pub(crate) fn request(command: &'static str, data: Value) -> Request {
 fn merge_outlets(known: &mut Vec<Value>, update: Value) {
     let Value::Array(update) = update else { return };
     for outlet in update {
+        let has_room = known.len() < MOST_OUTLETS;
         match known.iter_mut().find(|other| other["outlet"] == outlet["outlet"]) {
             Some(other) => *other = outlet,
-            None => known.push(outlet),
+            None if has_room => known.push(outlet),
+            None => {}
         }
     }
 }
@@ -242,6 +250,18 @@ mod tests {
     fn a_plug_that_reports_four_outlets_has_one_channel() {
         assert_eq!(state("diy_plug", four_outlets()).reading().channels, BTreeMap::from([(0, true)]));
         assert_eq!(state("strip", four_outlets()).reading().channels.len(), 4);
+    }
+
+    #[test]
+    fn a_device_cannot_make_its_state_grow_without_end() {
+        let mut flood = state("strip", four_outlets());
+        for number in 0..1000 {
+            let field = format!("field{number}");
+            flood.update(None, object(json!({field: 1, "switches": [{"switch": "on", "outlet": number}]}))).unwrap();
+        }
+        assert_eq!(flood.fields.len(), MOST_FIELDS);
+        assert_eq!(flood.fields["switches"].as_array().unwrap().len(), MOST_OUTLETS);
+        assert_eq!(flood.reading().channels.len(), 4);
     }
 
     #[test]

@@ -16,6 +16,8 @@ pub enum Error {
     Unreachable(String),
     NoAnswer(u16),
     Refused(i64),
+    GivenUp,
+    NoThread(String),
 }
 
 impl Error {
@@ -34,7 +36,7 @@ impl fmt::Display for Error {
                 "the device does not encrypt its messages although a device key is configured; remove the key if it runs in DIY mode"
             ),
             Error::Unreadable => write!(f, "the device sent a message that is not valid JSON"),
-            Error::UnsupportedType(kind) => write!(f, "devices of the type '{kind}' are not supported"),
+            Error::UnsupportedType(kind) => write!(f, "devices of the type '{}' are not supported", kind.escape_debug()),
             Error::UnknownDevice => write!(f, "the device is not known"),
             Error::AddressUnknown => write!(f, "the device has not announced itself on the network and no address is configured"),
             Error::StateUnknown => write!(f, "the device has not reported its state yet"),
@@ -52,6 +54,8 @@ impl fmt::Display for Error {
                 write!(f, "another device answers at this address (error 404); check the identifier and the address")
             }
             Error::Refused(422) => write!(f, "the device does not support this setting (error 422)"),
+            Error::NoThread(reason) => write!(f, "no thread can be started to watch it: {reason}"),
+            Error::GivenUp => write!(f, "the command was given up before its turn came"),
             Error::Refused(code) => write!(f, "the device refused the request with error {code}"),
         }
     }

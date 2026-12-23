@@ -5,10 +5,14 @@ use serde_json::Value;
 use simple_dns::{Packet, ResourceRecord, rdata::RData};
 
 use crate::cipher::Body;
-use crate::{Error, Fields};
 
 pub(crate) const SERVICE: &str = "_ewelink._tcp.local";
 pub(crate) const DEFAULT_PORT: u16 = 8081;
+const LONGEST_ID: usize = 20;
+
+pub fn is_device_id(text: &str) -> bool {
+    (1..=LONGEST_ID).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_alphanumeric())
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Announcement {
@@ -21,6 +25,9 @@ pub(crate) struct Announcement {
 
 impl Announcement {
     pub fn parse(packet: &[u8], sender: Ipv4Addr) -> Vec<Announcement> {
+        if sender.is_loopback() || sender.is_multicast() || sender.is_unspecified() || sender.is_broadcast() {
+            return Vec::new();
+        }
         let Ok(packet) = Packet::parse(packet) else { return Vec::new() };
         let records: Vec<_> = packet.answers.iter().chain(&packet.additional_records).collect();
         records.iter().filter_map(|record| Self::read(record, &records, sender)).collect()
@@ -28,10 +35,6 @@ impl Announcement {
 
     pub fn encrypted(&self) -> bool {
         matches!(self.body, Body::Encrypted { .. })
-    }
-
-    pub(crate) fn open(&self, key: Option<&str>) -> Result<Fields, Error> {
-        self.body.open(key)
     }
 
     fn read(record: &ResourceRecord, records: &[&ResourceRecord], sender: Ipv4Addr) -> Option<Announcement> {
@@ -48,27 +51,21 @@ impl Announcement {
             _ => Body::Plain(Value::String(data)),
         };
         Some(Announcement {
-            id: text.remove("id")?,
+            id: text.remove("id").filter(|id| is_device_id(id))?,
             device_type: text.remove("type").unwrap_or_default(),
             sequence: text.remove("seq").unwrap_or_default(),
-            address: address(record, records, sender),
+            address: format!("{sender}:{}", port(record, records)),
             body,
         })
     }
 }
 
-fn address(record: &ResourceRecord, records: &[&ResourceRecord], sender: Ipv4Addr) -> String {
-    let service = records.iter().find_map(|other| match &other.rdata {
-        RData::SRV(service) if other.name == record.name => Some(service),
+fn port(record: &ResourceRecord, records: &[&ResourceRecord]) -> u16 {
+    let port = records.iter().find_map(|other| match &other.rdata {
+        RData::SRV(service) if other.name == record.name => Some(service.port),
         _ => None,
     });
-    let ip = service.and_then(|service| {
-        records.iter().find_map(|other| match &other.rdata {
-            RData::A(ip) if other.name == service.target => Some(Ipv4Addr::from(ip.address)),
-            _ => None,
-        })
-    });
-    format!("{}:{}", ip.unwrap_or(sender), service.map_or(DEFAULT_PORT, |service| service.port))
+    port.unwrap_or(DEFAULT_PORT)
 }
 
 #[cfg(test)]
@@ -96,7 +93,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_a_diy_device_with_its_address_and_split_state() {
+    fn reads_a_diy_device_with_its_port_and_split_state() {
         let packet = packet(vec![
             (
                 INSTANCE,
@@ -121,12 +118,12 @@ mod tests {
             (found[0].id.as_str(), found[0].device_type.as_str(), found[0].sequence.as_str()),
             ("1000abcdef", "diy_plug", "853")
         );
-        assert_eq!(found[0].address, "192.0.2.104:8082");
-        assert_eq!(Value::Object(found[0].open(None).unwrap()), json!({"switch": "off", "rssi": -70}));
+        assert_eq!(found[0].address, "192.0.2.7:8082");
+        assert_eq!(Value::Object(found[0].body.open(None).unwrap()), json!({"switch": "off", "rssi": -70}));
     }
 
     #[test]
-    fn takes_the_sender_as_the_address_when_the_device_leaves_out_its_own() {
+    fn reads_an_encrypted_device_that_leaves_out_its_port() {
         let packet =
             packet(vec![(INSTANCE, text(&["id=1000abcdef", "type=plug", "encrypt=true", "iv=AAAA==", "seq=1", "data1=BBBB="]))]);
 
@@ -137,9 +134,58 @@ mod tests {
     }
 
     #[test]
+    fn a_sender_that_is_no_device_on_the_network_is_not_heard() {
+        let packet = packet(vec![(INSTANCE, text(&["id=1000abcdef", "type=plug", "seq=1", "data1={}"]))]);
+
+        assert_eq!(Announcement::parse(&packet, SENDER).len(), 1);
+        for sender in [Ipv4Addr::LOCALHOST, Ipv4Addr::UNSPECIFIED, Ipv4Addr::BROADCAST, Ipv4Addr::new(224, 0, 0, 251)] {
+            assert!(Announcement::parse(&packet, sender).is_empty(), "{sender}");
+        }
+    }
+
+    #[test]
+    fn an_id_is_short_and_alphanumeric() {
+        for id in ["id=", "id=../../x", "id=1000abcdef1000abcdef1000abcdef1000abcdef"] {
+            let packet = packet(vec![(INSTANCE, text(&[id, "type=plug", "seq=1", "data1={}"]))]);
+            assert!(Announcement::parse(&packet, SENDER).is_empty(), "{id}");
+        }
+    }
+
+    #[test]
     fn ignores_other_services_and_garbage() {
         let printer = packet(vec![("printer._ipp._tcp.local", text(&["id=1", "data1={}"]))]);
         assert!(Announcement::parse(&printer, SENDER).is_empty());
         assert!(Announcement::parse(b"not a packet", SENDER).is_empty());
+    }
+
+    #[test]
+    fn no_damaged_packet_stops_the_reader() {
+        let whole = packet(vec![
+            (
+                INSTANCE,
+                text(&["id=1000abcdef", "type=plug", "encrypt=true", "iv=AAECAwQFBgcICQoLDA0ODw==", "seq=1", "data1=BBBB"]),
+            ),
+            (INSTANCE, RData::SRV(SRV { priority: 0, weight: 0, port: 8082, target: Name::new_unchecked(HOST) })),
+            (HOST, RData::A(A { address: u32::from(SENDER) })),
+        ]);
+        let mut random = 0x9E37_79B9_7F4A_7C15_u64;
+        let mut next = |below: usize| {
+            random ^= random << 13;
+            random ^= random >> 7;
+            random ^= random << 17;
+            random as usize % below
+        };
+        for _ in 0..20_000 {
+            let mut damaged = whole.clone();
+            for _ in 0..=next(6) {
+                let place = next(damaged.len());
+                damaged[place] = next(256) as u8;
+            }
+            damaged.truncate(1 + next(2 * damaged.len()));
+            for announcement in Announcement::parse(&damaged, SENDER) {
+                let _ = announcement.body.open(Some("key"));
+                let _ = announcement.body.open(None);
+            }
+        }
     }
 }

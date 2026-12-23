@@ -27,6 +27,8 @@ struct Shared {
     handled: Condvar,
     announcer: Option<Announcer>,
     stopped: AtomicBool,
+    holding: Mutex<bool>,
+    released: Condvar,
 }
 
 impl Simulator {
@@ -39,6 +41,8 @@ impl Simulator {
             handled: Condvar::new(),
             announcer,
             stopped: AtomicBool::new(false),
+            holding: Mutex::new(false),
+            released: Condvar::new(),
         });
         shared.announce();
 
@@ -64,6 +68,25 @@ impl Simulator {
         self.shared.announce();
     }
 
+    pub fn cut_the_power(&self, name: &str, value_after_the_start: Value) {
+        self.shared.device.lock().unwrap().restart(name, value_after_the_start);
+        self.shared.announce();
+    }
+
+    pub fn pair_again(&self, key: &str) {
+        self.shared.device.lock().unwrap().pair(key);
+        self.shared.announce();
+    }
+
+    pub fn hold_answers(&self) {
+        *self.shared.holding.lock().unwrap() = true;
+    }
+
+    pub fn release_answers(&self) {
+        *self.shared.holding.lock().unwrap() = false;
+        self.shared.released.notify_all();
+    }
+
     pub fn received(&self) -> Vec<Received> {
         self.shared.device.lock().unwrap().received()
     }
@@ -79,6 +102,7 @@ impl Simulator {
 impl Drop for Simulator {
     fn drop(&mut self) {
         self.shared.stopped.store(true, Ordering::SeqCst);
+        self.release_answers();
         let _ = TcpStream::connect(self.address());
         for thread in self.threads.drain(..) {
             let _ = thread.join();
@@ -89,6 +113,11 @@ impl Drop for Simulator {
 impl Shared {
     fn stopped(&self) -> bool {
         self.stopped.load(Ordering::SeqCst)
+    }
+
+    fn wait_for_the_release(&self) {
+        let holding = self.holding.lock().unwrap();
+        drop(self.released.wait_while(holding, |holding| *holding).unwrap());
     }
 
     fn sequence(&self) -> u64 {

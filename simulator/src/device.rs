@@ -73,6 +73,7 @@ impl Kind {
 pub enum Answers {
     Acknowledgement,
     State,
+    StateToGetState,
     NothingToGetState,
 }
 
@@ -127,6 +128,15 @@ impl Device {
         self.sequence += 1;
     }
 
+    pub fn restart(&mut self, name: &str, value: Value) {
+        self.state.insert(name.into(), value);
+        self.sequence = 1;
+    }
+
+    pub fn pair(&mut self, key: &str) {
+        self.options.key = Some(key.into());
+    }
+
     pub fn text_record(&self) -> Vec<(String, String)> {
         let mut text = vec![
             ("txtvers".to_string(), "1".to_string()),
@@ -164,13 +174,21 @@ impl Device {
     fn add_state(&self, command: &str, answer: &mut Value) {
         match &self.options.key {
             None if command == "info" => answer["data"] = self.state(),
-            Some(key) if self.options.answers == Answers::State => {
+            Some(key) if self.tells_its_state(command) => {
                 let (data, iv) = encrypt(&self.state().to_string(), key);
                 answer["encrypt"] = true.into();
                 answer["data"] = data.into();
                 answer["iv"] = iv.into();
             }
             _ => {}
+        }
+    }
+
+    fn tells_its_state(&self, command: &str) -> bool {
+        match self.options.answers {
+            Answers::State => true,
+            Answers::StateToGetState => command == "getState",
+            Answers::Acknowledgement | Answers::NothingToGetState => false,
         }
     }
 

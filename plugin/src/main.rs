@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use reeve_plugin::records::{HealthReport, InputCommandRequest, PluginHealthStatus};
-use reeve_plugin::{Error, Host, Plugin, PluginType, Result, plugin};
+use reeve_plugin::{CallHost, Error, Host, Plugin, PluginType, Result, plugin};
 use sonoff_lan::{Network, Settings};
 
 use config::Config;
@@ -35,7 +35,7 @@ fn main() -> ExitCode {
 fn sonoff() -> PluginType<Sonoff> {
     plugin("sonoff")
         .health_get(|sonoff: &Sonoff, _| Ok(sonoff.health()))
-        .input_command(|sonoff, _, request| sonoff.command(&request))
+        .input_command(|sonoff, caller, request| sonoff.command(caller, &request))
         .input_resync(|sonoff, _| sonoff.resync())
 }
 
@@ -52,7 +52,7 @@ impl Plugin for Sonoff {
         let Ok(config) = &self.config else { return Ok(()) };
         let settings = Settings { devices: config.devices.clone(), poll_interval: POLL_INTERVAL, multicast: true };
         let reporter = self.reporter.clone();
-        *lock(&self.network) = Some(Arc::new(Network::start(settings, move |event| reporter.take(event))));
+        *lock(&self.network) = Some(Arc::new(Network::start(settings, move |event| reporter.take(event))?));
         Ok(())
     }
 
@@ -66,10 +66,10 @@ impl Plugin for Sonoff {
 }
 
 impl Sonoff {
-    fn command(&self, request: &InputCommandRequest) -> Result<()> {
+    fn command(&self, caller: &CallHost, request: &InputCommandRequest) -> Result<()> {
         let change = commands::change(&request.command)?;
         let network = self.network().ok_or_else(|| Error::new("the plugin is not running"))?;
-        Ok(network.change(&request.source_id, &change)?)
+        Ok(network.change(&request.source_id, &change, || caller.is_cancelled())?)
     }
 
     fn network(&self) -> Option<Arc<Network>> {

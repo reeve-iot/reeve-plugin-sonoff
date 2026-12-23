@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
 
-use sonoff_lan::KnownDevice;
+use sonoff_lan::{KnownDevice, is_device_id};
 
 const DEVICES: &str = "devices";
 const DEVICE_KEYS: &str = "deviceKeys";
@@ -63,7 +63,7 @@ impl Line<'_> {
 
     fn id(&self) -> Result<String, String> {
         match self.part(0) {
-            Some(id) if id.chars().all(|c| c.is_ascii_alphanumeric()) => Ok(id.to_owned()),
+            Some(id) if is_device_id(id) => Ok(id.to_owned()),
             _ => Err(self.refuse("it must start with the device id, for example 1000abcdef")),
         }
     }

@@ -74,6 +74,13 @@ devices fixed addresses in your router. What is lost then:
   health says so. This affects older LAN mode firmware, not DIY mode.
 - A device with several relays shows one channel until you set `channels`.
 
+A router that repeats multicast between networks (an mDNS reflector) carries the announcements, but the plugin then
+takes the router for the device. Enter the `address` of every device here as well. Changes still arrive at once.
+
+A device in DIY mode without a line in `devices` is unknown to the plugin until it announces itself. If it is gone
+when the plugin starts, the plugin cannot report it as offline. Enter its id in `devices` to have it watched from the
+start.
+
 ## Devices and capabilities
 
 The device's `sourceId` is its eWeLink id. A field is declared once the device has reported it.
@@ -96,7 +103,7 @@ The device's `sourceId` is its eWeLink id. A field is declared once the device h
 |---|---|
 | NotConfigured | a line of the configuration is wrong |
 | Healthy | every known device answers; the message counts them and lists encrypted devices that have no key |
-| Degraded | a device is offline, refuses the key, or has not reported a state; or multicast cannot be received although a device relies on it. The message names each device and the reason |
+| Degraded | a device is offline, refuses the key, or has not reported a state; or multicast cannot be received although a device relies on it; or more than 64 devices that are not configured announce themselves. The message names each device and the reason |
 
 What each message means is in the [FAQ](../faq.md).
 

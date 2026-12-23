@@ -13,8 +13,9 @@ usage: sonoff-simulator --kind <kind> [--id <id>] [--key <key>] [--port <port>] 
   --id            device identifier, 1000abcdef by default
   --key           device key; the device encrypts its messages with it. Without a key it runs in DIY mode
   --port          TCP port of its web server, 8081 by default
-  --answers       what a request brings back from a device with a key: 'ack' (default), 'state', or 'no-get-state'
-                  for firmware that does not know that request
+  --answers       what a request brings back from a device with a key: 'ack' (default), 'state',
+                  'state-to-get-state' for firmware that tells its state only to that request, or 'no-get-state'
+                  for firmware that does not know it
   --no-multicast  stay silent on multicast, as if the network did not carry it
 
 A line `name=value` on standard input changes a field of the device and announces it, for example power=\"12.50\".";
@@ -69,6 +70,7 @@ fn parse(mut arguments: impl Iterator<Item = String>) -> Result<Options, String>
                 options.answers = match value.as_str() {
                     "ack" => Answers::Acknowledgement,
                     "state" => Answers::State,
+                    "state-to-get-state" => Answers::StateToGetState,
                     "no-get-state" => Answers::NothingToGetState,
                     _ => return Err(format!("'{value}' is not an answer the device can give.")),
                 }

@@ -209,6 +209,64 @@ fn a_device_that_goes_away_is_offline_and_comes_back() {
 }
 
 #[test]
+fn a_device_that_is_gone_when_the_plugin_starts_is_offline() {
+    let harness = plugin();
+    let instance = harness.create(json!({"deviceKeys": format!("1000000001, {KEY}")}));
+    instance.start().unwrap();
+
+    wait(&harness, "device.availability", |request| request["sourceId"] == "1000000001" && request["online"] == false);
+    wait_health(&instance, |status, message| {
+        status == "Degraded" && message.contains("1000000001: the device has not announced")
+    });
+    instance.stop().unwrap();
+}
+
+#[test]
+fn a_resync_leaves_an_offline_device_offline() {
+    let (id, simulator) = simulate(Kind::Switch);
+    let harness = plugin();
+    let instance = harness.create(configured(&id, &simulator));
+    instance.start().unwrap();
+    state(&harness, &id, |_| true);
+    drop(simulator);
+    wait(&harness, "device.availability", |request| request["sourceId"] == *id && request["online"] == false);
+    let before = harness.asked::<Value>("device.availability").len();
+
+    instance.call::<_, ()>("input.resync", &()).unwrap();
+
+    let after = harness.asked::<Value>("device.availability");
+    assert!(after.len() > before);
+    assert_eq!(after.last().unwrap()["online"], false);
+    instance.stop().unwrap();
+}
+
+#[test]
+fn a_command_whose_caller_gave_up_is_not_carried_out_later() {
+    let (id, simulator) = simulate(Kind::Switch);
+    let harness = plugin();
+    let instance = harness.create(configured(&id, &simulator));
+    instance.start().unwrap();
+    state(&harness, &id, |_| true);
+    let switch = |on: bool| {
+        let values = json!([{"key": "switch.channels[0].isOn", "kind": "Toggle", "boolValue": on}]);
+        json!({"sourceId": id, "command": {"deviceType": "Switch", "values": values}})
+    };
+
+    simulator.hold_answers();
+    let first = instance.begin::<_, ()>("input.command", &switch(true));
+    simulator.wait_for("switch", PATIENCE).unwrap();
+    let second = instance.begin::<_, ()>("input.command", &switch(false));
+    second.cancel();
+    simulator.release_answers();
+
+    first.wait().unwrap();
+    assert!(second.wait().is_err());
+    instance.stop().unwrap();
+    assert_eq!(simulator.received().iter().filter(|request| request.command == "switch").count(), 1);
+    assert_eq!(simulator.state()["switch"], "on");
+}
+
+#[test]
 fn a_resync_describes_and_reports_everything_again() {
     let (id, simulator) = simulate(Kind::Switch);
     let harness = plugin();

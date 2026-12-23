@@ -43,6 +43,19 @@ Cause: the plugin hears a device of a type it does not know. It leaves the devic
 
 Fix: none. See [Supported devices](../README.md#supported-devices).
 
+### More than 64 devices that are not configured announce themselves
+
+Cause: something on the network announces more devices than the plugin takes in by itself, by mistake or on purpose.
+
+Fix: find the source. Enter your own devices in the field **Devices**, which has no such limit, and restart the
+instance.
+
+### A device cannot be reached, and the address is the one of my router
+
+Cause: the router repeats the announcements between two networks, so they seem to come from the router.
+
+Fix: enter the device with its address.
+
 ### A key that I entered earlier is gone
 
 Cause: Reeve shows the field **Device keys** masked, so a change replaces the whole field.

@@ -21,6 +21,10 @@ Security fixes go into the newest release.
   attacker on the same network.
 - The device keys are a secret field, which Reeve stores encrypted. The plugin never writes a key to the log or into a
   message.
-- An announcement on the network is not authenticated. A forged one can point the plugin at another address, but
-  without the key it can neither read nor send a command to a device in LAN mode. A configured address is always used
-  in place of the announced one.
+- An announcement on the network is not authenticated. The plugin sends its requests only to the address an
+  announcement came from, never to the plugin's own machine by its loopback address, and never to an address named
+  inside the announcement. A sender that forges its address can still point the plugin at another machine, but without
+  the key it can neither read nor send a command to a device in LAN mode. A configured address is always used in place
+  of the announced one.
+- Anyone on the network can announce a device in DIY mode, which then appears in Reeve. The plugin takes in at most 64
+  devices that are not configured.

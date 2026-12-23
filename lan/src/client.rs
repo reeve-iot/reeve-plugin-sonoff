@@ -8,7 +8,7 @@ use crate::cipher::{Body, seal};
 use crate::state::Request;
 use crate::{Error, Fields};
 
-const TIMEOUT: Duration = Duration::from_secs(3);
+const TIMEOUT_OF_A_PHASE: Duration = Duration::from_secs(3);
 const LONGEST_ANSWER: u64 = 64 * 1024;
 
 static AGENT: LazyLock<Agent> = LazyLock::new(|| {
@@ -17,7 +17,11 @@ static AGENT: LazyLock<Agent> = LazyLock::new(|| {
         .http_status_as_error(false)
         .max_redirects(0)
         .max_idle_connections(0)
-        .timeout_global(Some(TIMEOUT))
+        .timeout_connect(Some(TIMEOUT_OF_A_PHASE))
+        .timeout_send_request(Some(TIMEOUT_OF_A_PHASE))
+        .timeout_send_body(Some(TIMEOUT_OF_A_PHASE))
+        .timeout_recv_response(Some(TIMEOUT_OF_A_PHASE))
+        .timeout_recv_body(Some(TIMEOUT_OF_A_PHASE))
         .build();
     config.new_agent()
 });
