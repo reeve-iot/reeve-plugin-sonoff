@@ -8,8 +8,7 @@ You need Rust with `rustup`. The toolchain is pinned in `rust-toolchain.toml` an
 cargo build
 ```
 
-The crates come from crates.io, and the `reeve-plugin` crate from the
-[Reeve SDK repository](https://github.com/reeve-iot/reeve-sdk). No credentials are needed.
+The crates come from crates.io. No credentials are needed.
 
 The workspace has three packages: `plugin/` is the program, `lan/` the protocol of the devices, and `simulator/` a
 device for the tests. See [Architecture](docs/architecture/README.md#structure).

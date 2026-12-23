@@ -20,7 +20,7 @@ simple-dns = "0.13"
 socket2 = { version = "0.6", features = ["all"] }
 ureq = { version = "3", default-features = false }
 
-reeve-plugin = { git = "https://github.com/reeve-iot/reeve-sdk", branch = "feat/native-plugins" }
+reeve-plugin = "1.14.0-rc.1"
 sonoff-lan = { path = "lan" }
 sonoff-simulator = { path = "simulator" }
 
