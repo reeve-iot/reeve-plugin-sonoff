@@ -5,6 +5,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-24
+
 ### Added
 
 - The plugin for Sonoff and other eWeLink switches, plugs and dimmers. It talks to them over the local network, in LAN

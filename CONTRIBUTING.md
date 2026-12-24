@@ -73,7 +73,8 @@ hand.
 ## Releasing
 
 1. Move the changes under a new version heading in `CHANGELOG.md`.
-2. Merge to `main`, then push the tag `vX.Y.Z`. The tag sets the version of the plugin.
+2. Merge to `main`, then push the tag `vX.Y.Z`, or `vX.Y.Z-rc.N` for a prerelease. The tag sets the version of the
+   plugin.
 
 The Release workflow (`.github/workflows/release.yml`) runs CI and packs the two programs that CI tested, so a release
 never contains a build that was not tested. It signs them with the `REEVE_PLUGIN_SIGNING_KEY` secret of the GitHub
