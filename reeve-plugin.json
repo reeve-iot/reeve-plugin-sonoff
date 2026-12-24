@@ -31,7 +31,7 @@
           "required": false,
           "sensitive": true,
           "defaultValue": null,
-          "description": "One key per line: id, key. A device in DIY mode has no key.",
+          "description": "One key per line: id, key. A device in DIY mode has no key. A change replaces the whole list, so enter the keys of all devices.",
           "options": null
         }
       ],

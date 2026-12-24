@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use reeve_plugin::records::{DeviceAvailabilityRequest, DeviceDiscoveredRequest, HealthReport, PluginHealthStatus};
 use reeve_plugin::{Host, Result};
-use sonoff_lan::{Error, Event, MOST_FOUND_DEVICES, Reading};
+use sonoff_lan::{Error, Event, KnownDevice, MOST_FOUND_DEVICES, Reading};
 
 use crate::devices::{self, Abilities};
 use crate::lock;
@@ -64,20 +64,22 @@ impl Reporter {
         lock(&self.devices).values_mut().for_each(|device| device.described = None);
     }
 
-    pub fn health(&self, without_state: &[String], deaf: Option<String>) -> HealthReport {
+    pub fn health(&self, configured: &[KnownDevice], without_state: &[String], deaf: Option<String>) -> HealthReport {
         let devices = lock(&self.devices);
-        let mut troubles: Vec<String> = devices
-            .iter()
-            .filter_map(|(id, device)| Some((id, device.problem.as_ref().or(device.offline.as_ref())?)))
-            .map(|(id, reason)| format!("{}: {reason}.", self.label(id)))
-            .collect();
-        let silent = |id: &&String| devices.get(*id).is_none_or(|device| device.problem.is_none() && device.offline.is_none());
-        troubles.extend(
-            without_state
-                .iter()
-                .filter(silent)
-                .map(|id| format!("{}: no state has arrived yet; if it stays silent, set its address.", self.label(id))),
-        );
+        let known: BTreeSet<&String> = devices.keys().chain(without_state).collect();
+        let has_address = |id: &str| configured.iter().any(|device| device.id == id && device.address.is_some());
+        let mut by_reason: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for id in &known {
+            let reason = match devices.get(*id).and_then(|device| device.problem.as_ref().or(device.offline.as_ref())) {
+                Some(reason) => reason.to_string(),
+                None if !without_state.contains(id) => continue,
+                None if has_address(id) => "no state yet".to_owned(),
+                None => "no state yet; if it stays silent, set its address".to_owned(),
+            };
+            by_reason.entry(reason).or_default().push(self.label(id));
+        }
+        let mut troubles = Vec::new();
+        troubles.extend((!by_reason.is_empty()).then(|| not_ready(known.len(), &by_reason)));
         troubles.extend(deaf.map(|reason| format!("Announcements of the devices cannot be received: {reason}.")));
         troubles.extend(self.crowded.load(Ordering::Relaxed).then(crowd));
         if !troubles.is_empty() {
@@ -143,9 +145,33 @@ impl Reporter {
     }
 }
 
+fn not_ready(known: usize, by_reason: &BTreeMap<String, Vec<String>>) -> String {
+    let count: usize = by_reason.values().map(Vec::len).sum();
+    let mut message = format!("Devices not ready: {count} of {known}.");
+    for (reason, labels) in by_reason {
+        message += &format!(" {}: {reason}.", labels.join(", "));
+    }
+    message
+}
+
 fn crowd() -> String {
     format!(
         "More than {MOST_FOUND_DEVICES} devices that are not configured announce themselves, and the others are left out. \
         Enter your own devices in the configuration and restart the instance."
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_the_devices_that_are_not_ready_and_joins_those_with_the_same_reason() {
+        let by_reason = BTreeMap::from([
+            ("the key is wrong".to_owned(), vec!["Desk".to_owned()]),
+            ("no answer".to_owned(), vec!["Lamp".to_owned(), "Pump".to_owned()]),
+        ]);
+
+        assert_eq!(not_ready(9, &by_reason), "Devices not ready: 3 of 9. Lamp, Pump: no answer. Desk: the key is wrong.");
+    }
 }
