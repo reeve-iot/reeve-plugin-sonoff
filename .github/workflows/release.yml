@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"
 
 concurrency:
   group: release-${{ github.ref }}
@@ -178,4 +179,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Reeve Sonoff ${GITHUB_REF_NAME#v}" --notes-file notes/notes.md
+        run: |
+          set -euo pipefail
+          prerelease=false
+          [[ "$GITHUB_REF_NAME" != *-* ]] || prerelease=true
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease="$prerelease" --title "Reeve Sonoff ${GITHUB_REF_NAME#v}" --notes-file notes/notes.md
