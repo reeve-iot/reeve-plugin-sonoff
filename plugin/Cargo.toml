@@ -1,0 +1,19 @@
+[package]
+name = "sonoff"
+description = "Reeve plugin for Sonoff and other eWeLink devices on the local network"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+reeve-plugin.workspace = true
+sonoff-lan.workspace = true
+
+[dev-dependencies]
+reeve-plugin = { workspace = true, features = ["harness"] }
+serde_json.workspace = true
+sonoff-simulator.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":separateMultipleMajorReleases",
+    "github>reeve-iot/reeve:renovate-licenses",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "dependencyDashboard": false,
+  "enabledManagers": [
+    "cargo",
+    "github-actions"
+  ],
+  "packageRules": [
+    {
+      "description": "Group the Rust crates into one pull request.",
+      "matchManagers": [
+        "cargo"
+      ],
+      "groupName": "Rust dependencies"
+    },
+    {
+      "description": "The Reeve SDK is moved by hand, together with minSdkVersion: a plugin built against an SDK newer than the host does not load.",
+      "matchPackageNames": [
+        "reeve-plugin"
+      ],
+      "enabled": false
+    }
+  ]
+}
