@@ -103,7 +103,7 @@ The device's `sourceId` is its eWeLink id. A field is declared once the device h
 |---|---|
 | NotConfigured | a line of the configuration is wrong |
 | Healthy | every known device answers; the message counts them and lists encrypted devices that have no key |
-| Degraded | a device is offline, refuses the key, or has not reported a state; or multicast cannot be received although a device relies on it; or more than 64 devices that are not configured announce themselves. The message names each device and the reason |
+| Degraded | a device is offline, refuses the key, or has not reported a state; or multicast cannot be received although a device relies on it; or more than 64 devices that are not configured announce themselves. The message starts with how many devices are not ready and names them under each reason |
 
 What each message means is in the [FAQ](../faq.md).
 

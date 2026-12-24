@@ -5,6 +5,18 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-24
+
+### Changed
+
+- The health starts with how many devices are not ready and lists devices with the same problem together.
+- The description of the field **Device keys** says that a change replaces the whole list.
+
+### Fixed
+
+- A device whose address is configured is no longer advised to get one while its first state is awaited.
+- A `***` saved in **Device keys** gets a message that says what to do.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added

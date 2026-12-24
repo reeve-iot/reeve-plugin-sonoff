@@ -5,6 +5,7 @@ use sonoff_lan::{KnownDevice, is_device_id};
 
 const DEVICES: &str = "devices";
 const DEVICE_KEYS: &str = "deviceKeys";
+const MASK: &str = "***";
 const MOST_CHANNELS: u8 = 4;
 
 #[derive(Debug, Default)]
@@ -91,6 +92,11 @@ impl Line<'_> {
     }
 
     fn key(&self) -> Result<(String, String), String> {
+        if self.parts == [MASK] {
+            return Err(
+                self.refuse("*** only stands for the keys saved before, which are gone now; enter the keys of all devices")
+            );
+        }
         let id = self.id()?;
         match self.part(1) {
             Some(key) if self.parts.len() == 2 => Ok((id, key.to_owned())),
@@ -171,6 +177,11 @@ mod tests {
         for count in ["0", "5", "two"] {
             assert!(refusal(&format!("1000abcdef, , , {count}"), "").contains("must be 1 to 4"), "{count}");
         }
+    }
+
+    #[test]
+    fn explains_the_mask_saved_in_place_of_the_keys() {
+        assert!(refusal("", "***\n1000abcdef, new").starts_with("deviceKeys, line 1: *** only stands for the keys saved before"));
     }
 
     #[test]

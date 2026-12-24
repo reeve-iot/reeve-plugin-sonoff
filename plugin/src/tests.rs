@@ -197,7 +197,7 @@ fn a_device_that_goes_away_is_offline_and_comes_back() {
     drop(simulator);
     wait(&harness, "device.availability", |request| request["sourceId"] == *id && request["online"] == false);
     wait_health(&instance, |status, message| {
-        status == "Degraded" && message.contains(&format!("Desk ({id}): the device cannot be reached"))
+        status == "Degraded" && message.contains(&format!("Desk ({id})")) && message.contains("the device cannot be reached")
     });
 
     let again =
@@ -222,6 +222,20 @@ fn a_device_that_is_gone_when_the_plugin_starts_is_offline() {
 }
 
 #[test]
+fn a_device_with_an_address_is_not_advised_to_get_one() {
+    let (id, simulator) = simulate(Kind::Switch);
+    simulator.hold_answers();
+    let harness = plugin();
+    let instance = harness.create(configured(&id, &simulator));
+    instance.start().unwrap();
+
+    let (_, message) = health(&instance);
+    assert!(message.contains(&format!("Desk ({id}): no state yet.")), "{message}");
+    simulator.release_answers();
+    instance.stop().unwrap();
+}
+
+#[test]
 fn a_resync_leaves_an_offline_device_offline() {
     let (id, simulator) = simulate(Kind::Switch);
     let harness = plugin();
@@ -230,11 +244,15 @@ fn a_resync_leaves_an_offline_device_offline() {
     state(&harness, &id, |_| true);
     drop(simulator);
     wait(&harness, "device.availability", |request| request["sourceId"] == *id && request["online"] == false);
-    let before = harness.asked::<Value>("device.availability").len();
+    let ours = || {
+        let asked = harness.asked::<Value>("device.availability");
+        asked.into_iter().filter(|request| request["sourceId"] == *id).collect::<Vec<_>>()
+    };
+    let before = ours().len();
 
     instance.call::<_, ()>("input.resync", &()).unwrap();
 
-    let after = harness.asked::<Value>("device.availability");
+    let after = ours();
     assert!(after.len() > before);
     assert_eq!(after.last().unwrap()["online"], false);
     instance.stop().unwrap();

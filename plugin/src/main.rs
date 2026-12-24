@@ -94,7 +94,7 @@ impl Sonoff {
         };
         let relies_on_multicast = config.devices.is_empty() || config.devices.iter().any(|device| device.address.is_none());
         let deaf = network.multicast_failure().filter(|_| relies_on_multicast);
-        self.reporter.health(&network.devices_without_state(), deaf)
+        self.reporter.health(&config.devices, &network.devices_without_state(), deaf)
     }
 }
 
