@@ -1,6 +1,7 @@
 target/
 build/
 pack-out/
+lcov.info
 
 .vs/
 .idea/

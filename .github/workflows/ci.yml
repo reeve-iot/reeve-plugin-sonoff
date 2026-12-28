@@ -102,3 +102,34 @@ jobs:
             --manifest pack-out/reeve-plugin.json \
             --build linux-x64=layer/linux-x64 \
             --build linux-arm64=layer/linux-arm64
+
+  sonar:
+    name: SonarCloud
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_LLVM_COV_VERSION: 0.9.4
+      HAS_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+    steps:
+      - name: Say that nothing is analysed
+        if: ${{ env.HAS_TOKEN != 'true' }}
+        run: |
+          echo "::notice title=SonarCloud::Not analysed: the secret SONAR_TOKEN is not set."
+          echo "**Not analysed.** The secret \`SONAR_TOKEN\` is not set." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.HAS_TOKEN == 'true' }}
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Measure the test coverage
+        if: ${{ env.HAS_TOKEN == 'true' }}
+        run: |
+          set -euo pipefail
+          rustup component add llvm-tools
+          cargo install cargo-llvm-cov --version "$CARGO_LLVM_COV_VERSION" --locked
+          cargo llvm-cov --workspace --locked --lcov --output-path lcov.info
+      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        if: ${{ env.HAS_TOKEN == 'true' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
