@@ -16,8 +16,7 @@ Reeve as well. The plugin talks to a device in one of two modes:
 ## Supported devices
 
 A device is recognised by the type it announces on the network. Which model announces which type is taken from public
-descriptions of the protocol, and models with other firmware can differ. The plugin is tested against a simulator that
-speaks the protocol, not against every model.
+descriptions of the protocol, and models with other firmware can differ.
 
 | Devices | Type on the network | In Reeve |
 |---|---|---|
