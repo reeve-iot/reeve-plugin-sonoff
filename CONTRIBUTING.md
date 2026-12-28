@@ -66,9 +66,13 @@ for user-visible changes.
 CodeRabbit reviews a pull request once, when it is opened. Comment `@coderabbitai review` to review the commits since
 then. Its settings live in `.coderabbit.yaml`.
 
+SonarCloud analyses the code and its test coverage when the repository has the secret `SONAR_TOKEN`. Without it the job is
+green too, and a notice in the run says that nothing was analysed. With it the job uploads the source to SonarCloud. The
+project is described in `sonar-project.properties`.
+
 Renovate keeps the crates and the GitHub Actions up to date. The Reeve SDK, the Rust toolchain in
-`rust-toolchain.toml`, and the versions of `cargo-about`, `Reeve.PluginDev` and oras in the workflows are moved by
-hand.
+`rust-toolchain.toml`, and the versions of `cargo-about`, `cargo-llvm-cov`, `Reeve.PluginDev` and oras in the workflows
+are moved by hand.
 
 ## Releasing
 
